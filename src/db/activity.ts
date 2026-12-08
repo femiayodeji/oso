@@ -1,7 +1,7 @@
-import { todayLocal } from '../lib/dates';
+import { nowIso, todayLocal } from '../lib/dates';
 import { computeBestStreak, computeStreak } from '../streak/computeStreak';
 import type { StreakInfo } from '../types';
-import { getDb } from './index';
+import { getDb, withTransaction } from './index';
 import { getSettings, updateSettings } from './settings';
 
 export async function listActiveDates(): Promise<string[]> {
@@ -22,13 +22,15 @@ export async function getStreak(today: string = todayLocal()): Promise<StreakInf
   return computeStreak(dates, today);
 }
 
-// A finished retake counts as the day's activity for the streak. It changes nothing else:
-// completed sessions stay immutable.
-export async function recordRetake(today: string): Promise<void> {
-  const db = await getDb();
-  await db.runAsync(
-    `INSERT INTO daily_activity (date, sessions_completed) VALUES (?, 1)
-     ON CONFLICT(date) DO UPDATE SET sessions_completed = sessions_completed + 1`,
-    [today],
-  );
+// A finished retake counts as the day's activity for the streak and moves its topic to the top,
+// like a completed session. Completed sessions themselves stay immutable.
+export async function recordRetake(topicId: number, today: string): Promise<void> {
+  await withTransaction(async (db) => {
+    await db.runAsync(
+      `INSERT INTO daily_activity (date, sessions_completed) VALUES (?, 1)
+       ON CONFLICT(date) DO UPDATE SET sessions_completed = sessions_completed + 1`,
+      [today],
+    );
+    await db.runAsync('UPDATE topics SET retaken_at = ? WHERE id = ?', [nowIso(), topicId]);
+  });
 }

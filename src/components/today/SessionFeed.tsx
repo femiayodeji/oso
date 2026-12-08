@@ -115,7 +115,7 @@ export function SessionFeed({ session, onCompleted }: Props) {
     try {
       // Completed sessions are immutable, so a retake only records the day's activity.
       if (retake) {
-        await recordRetake(todayLocal());
+        await recordRetake(session.topicId, todayLocal());
         playSound('streak');
         void syncReminders();
         onCompleted(false);

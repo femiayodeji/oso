@@ -121,4 +121,7 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX idx_cards_session ON cards(session_id);
   CREATE INDEX idx_cards_due ON cards(due_date);
   `,
+  `
+  ALTER TABLE topics ADD COLUMN retaken_at TEXT;
+  `,
 ];

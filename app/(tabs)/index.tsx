@@ -84,10 +84,10 @@ export default function TodayScreen() {
   }, [data, pickedId]);
 
   // Whatever topic is being read becomes the one Today opens on next time, whether it was
-  // chosen with the chips or opened from the topic screen. A retake leaves that choice alone.
+  // chosen with the chips or opened from the topic screen, a retake included.
   const next = data ? nextFor(data, topicId) : undefined;
   const nextReading = data && next && (!data.streak.doneToday || readAhead) ? next.topicId : null;
-  const readingTopicId = picked ? (picked.retake ? null : picked.topicId) : nextReading;
+  const readingTopicId = picked ? picked.topicId : nextReading;
   useEffect(() => {
     if (readingTopicId == null) return;
     setTopicId(readingTopicId);
@@ -108,7 +108,7 @@ export default function TodayScreen() {
 
   const onCompleted = async (topicFinished: boolean) => {
     const done = active;
-    // A retake only counts as today's activity, so Today goes back to what it showed before, with a light burst.
+    // A retake only counts as today's activity: Today moves on to the topic's next session, with a light burst.
     if (done?.retake) {
       setPicked(null);
       setRetakeBurst((n) => n + 1);

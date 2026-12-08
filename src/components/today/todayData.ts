@@ -62,6 +62,16 @@ export async function loadSessionById(sessionId: number): Promise<ActiveSession 
   return { id: session.id, topicId: session.topicId, title: session.title, topicTitle: topic.title, retake };
 }
 
+// After a retake in a finished topic, the session that follows it, opened as the next retake.
+// Null when the topic still has sessions to do (Today moves on to those) or this was the last.
+export async function loadNextRetake(done: ActiveSession): Promise<ActiveSession | null> {
+  const sessions = await listSessions(done.topicId);
+  if (sessions.some((s) => s.completedAt == null)) return null;
+  const at = sessions.findIndex((s) => s.id === done.id);
+  const following = at < 0 ? undefined : sessions[at + 1];
+  return following ? { ...done, id: following.id, title: following.title, retake: true } : null;
+}
+
 export async function loadRecap(topicId: number, topicTitle: string): Promise<Recap> {
   const [sessions, cards] = await Promise.all([listSessions(topicId), listCardsForTopic(topicId)]);
   return { topicTitle, sessions: sessions.length, cards: cards.length };

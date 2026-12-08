@@ -33,8 +33,8 @@ Personal-use mobile app for habitual learning: type anything you want to learn (
 - **Card**: one idea, text only. Types: `summary` (the hook), `key_idea`, `recall` (question, tap to reveal answer), `quiz` (multiple choice, 2 to 5 options, instant right/wrong feedback, `back` explains why).
 - **Session**: a day's learning made of ordered cards. Sessions form an **ordered pool per topic**. They are **not tied to calendar dates**. Any session can be done at any time. Missing a day creates no "overdue" state.
 - **Plan**: first set by the plan length when adding; sessions are split as soon as generation finishes. Changed later through the **LLM chat** (for example "finish this in 5 days"): the model returns a structured action and the app re-splits. A plan heavier than 12 cards a day is warned about (with a better-days chip), never blocked. All content is **generated and saved locally before the streak starts**. Editing the plan only regenerates or reshuffles sessions that are **not yet completed**; completed sessions are immutable.
-- **Retake**: a completed session can be opened again from the topic screen and read in Today as read-only practice (labelled "Retake"). Finishing it counts as that day's activity (a `daily_activity` row, so it keeps the streak and resyncs reminders), but nothing else: no `completed_at` change, no Leitner updates, no due reviews appended, no recap; finishing shows a light confetti burst and Today returns to what it showed before.
-- **Topic order**: the Today topic chips and the Topics list put the topic whose session was completed most recently first (`MAX(sessions.completed_at)`); never-studied topics follow by creation date. Review never completes a session, so it never reorders.
+- **Retake**: a completed session can be opened again from the topic screen and read in Today as read-only practice (labelled "Retake"). Finishing it counts as that day's activity (a `daily_activity` row, so it keeps the streak and resyncs reminders) and sets `topics.retaken_at`, so the topic moves to the top and becomes the one Today reads, like a completed session. Nothing else: no `completed_at` change, no Leitner updates, no due reviews appended, no recap; finishing shows a light confetti burst and Today moves on to that topic's next session (or the next topic if it is finished).
+- **Topic order**: the Today topic chips and the Topics list put the topic studied most recently first (the later of `MAX(sessions.completed_at)` and `topics.retaken_at`, see `lastStudied()` in `src/db/topics.ts`); never-studied topics follow by creation date. Review never completes a session, so it never reorders.
 - **Streak**: global across all topics. Completing **at least one session from any topic** on a day counts as activity.
   - **Grace rule:** one missed day is allowed. Two full days with no activity resets the streak.
   - Streak is **computed from `daily_activity`**, never stored as a mutable counter. Optionally store `best_streak`.
@@ -56,7 +56,8 @@ CREATE TABLE topics (
   plan_days INTEGER,
   created_at TEXT NOT NULL,
   icon TEXT,                      -- a name from src/topic/icons.ts
-  depth TEXT CHECK (depth IN ('quick','solid','deep'))  -- legacy; null when plan_days set at creation
+  depth TEXT CHECK (depth IN ('quick','solid','deep')),  -- legacy; null when plan_days set at creation
+  retaken_at TEXT                 -- when a retake of this topic was last finished
 );
 
 CREATE TABLE units (

@@ -10,6 +10,7 @@ import {
   type ViewToken,
 } from 'react-native';
 
+import { recordRetake } from '../../db/activity';
 import { listCardsForSession, listDueReviewCards } from '../../db/cards';
 import { completeSession } from '../../db/sessions';
 import { todayLocal } from '../../lib/dates';
@@ -47,7 +48,7 @@ interface Props {
 export function SessionFeed({ session, onCompleted }: Props) {
   const sessionId = session?.id ?? null;
   const topicId = session?.topicId;
-  // A retake is read-only practice: no review cards, and finishing records nothing.
+  // A retake is practice: no review cards, and finishing only counts as the day's activity.
   const retake = session?.retake === true;
   const listRef = useRef<FlatList<Item>>(null);
   const dragging = useRef(false);
@@ -109,15 +110,17 @@ export function SessionFeed({ session, onCompleted }: Props) {
       onCompleted(false);
       return;
     }
-    // Completed sessions are immutable, so a retake never touches the database.
-    if (retake) {
-      playSound('streak');
-      onCompleted(false);
-      return;
-    }
     setFinishing(true);
     setFinishError(null);
     try {
+      // Completed sessions are immutable, so a retake only records the day's activity.
+      if (retake) {
+        await recordRetake(todayLocal());
+        playSound('streak');
+        void syncReminders();
+        onCompleted(false);
+        return;
+      }
       const result = await completeSession(sessionId, todayLocal());
       playSound('streak');
       void syncReminders();

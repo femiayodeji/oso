@@ -21,3 +21,14 @@ export async function getStreak(today: string = todayLocal()): Promise<StreakInf
   if (best > settings.bestStreak) await updateSettings({ bestStreak: best });
   return computeStreak(dates, today);
 }
+
+// A finished retake counts as the day's activity for the streak. It changes nothing else:
+// completed sessions stay immutable.
+export async function recordRetake(today: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO daily_activity (date, sessions_completed) VALUES (?, 1)
+     ON CONFLICT(date) DO UPDATE SET sessions_completed = sessions_completed + 1`,
+    [today],
+  );
+}

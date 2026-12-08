@@ -108,7 +108,7 @@ export default function TodayScreen() {
 
   const onCompleted = async (topicFinished: boolean) => {
     const done = active;
-    // A retake records nothing, so Today goes back to what it showed before, with a light burst.
+    // A retake only counts as today's activity, so Today goes back to what it showed before, with a light burst.
     if (done?.retake) {
       setPicked(null);
       setRetakeBurst((n) => n + 1);

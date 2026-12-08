@@ -12,6 +12,7 @@ import { SessionFeed } from '../../src/components/today/SessionFeed';
 import { TodayEmpty } from '../../src/components/today/TodayEmpty';
 import { TodayHeader } from '../../src/components/today/TodayHeader';
 import {
+  loadNextRetake,
   loadRecap,
   loadSessionById,
   loadToday,
@@ -108,9 +109,10 @@ export default function TodayScreen() {
 
   const onCompleted = async (topicFinished: boolean) => {
     const done = active;
-    // A retake only counts as today's activity: Today moves on to the topic's next session, with a light burst.
+    // A retake only counts as today's activity, with a light burst. Today moves on to the topic's
+    // next session; in a finished topic that is the following session, as another retake.
     if (done?.retake) {
-      setPicked(null);
+      setPicked(await loadNextRetake(done).catch(() => null));
       setRetakeBurst((n) => n + 1);
       await reload();
       return;
